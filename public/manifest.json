@@ -1,0 +1,15 @@
+{
+  "name": "GeoProperty Scout",
+  "short_name": "GeoProperty",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a4f7a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

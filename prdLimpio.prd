@@ -1,0 +1,303 @@
+﻿# PRD — GeoProperty Scout
+
+## 0. Versión
+
+- Fecha: 2026-06-21
+- Autor: Equipo de producto
+- Estado: Versión limpia y detallada
+
+## 1. Resumen ejecutivo
+
+GeoProperty Scout es una app móvil ligera para capturar puntos geográficos durante un paseo o inspección inmobiliaria y generar un reporte estructurado con enlaces de búsqueda en portales inmobiliarios y mapas.
+
+El objetivo es sustituir el flujo manual actual —WhatsApp, copiar coordenadas y notas en un TXT— por una experiencia de un solo toque y exportación automática.
+
+## 2. Problema
+
+El usuario identifica zonas interesantes en la calle pero no dispone de una herramienta rápida y confiable para registrar coordenadas y generar búsquedas inmobiliarias. El proceso actual es:
+
+1. Detenerse.
+2. Abrir WhatsApp u otra app.
+3. Compartir ubicación o copiar coordenadas.
+4. Guardar texto manualmente.
+5. Construir enlaces y reportes después.
+
+Esto es frágil, poco seguro y no escala bien para paseos largos.
+
+## 3. Objetivo del producto
+
+Entregar una aplicación que:
+
+- capture la ubicación actual con un solo toque,
+- agrupe los puntos por “paseo del día”,
+- mantenga datos guardados localmente,
+- genere al final del día un reporte HTML, CSV y JSON,
+- ofrezca enlaces de búsqueda útiles para Idealista y otro portal preferente,
+- permita revisar, editar notas y eliminar puntos.
+
+## 4. Usuarios principales
+
+1. Agentes inmobiliarios que recorren zonas.
+2. Localizadores de oportunidades de alquiler/venta.
+3. Usuarios que quieren registrar franjas geográficas para búsquedas posteriores.
+
+## 5. Alcance del MVP
+
+### Incluido
+
+- PWA móvil con botón grande para capturar punto.
+- Almacenamiento local offline (IndexedDB preferente).
+- Paseo por día automático.
+- Lista de puntos capturados con información de coordenadas, hora y precisión.
+- Nota opcional por punto.
+- Radio de búsqueda configurable.
+- Generación de reporte HTML diario con enlaces a Google Maps, Idealista y portal adicional.
+- Exportación CSV y JSON.
+- Compartir o descargar el reporte.
+- Fallback frente a portales que no aceptan filtros URL.
+
+### Excluido (fase posterior)
+
+- Scraping directo de portales.
+- Captura de ubicación en segundo plano.
+- Integración con APIs privadas de portales.
+- Backend propio para usuario o sincronización multiplataforma.
+
+## 6. Principios de diseño
+
+1. Un solo botón para capturar.
+2. Cero escritura obligatoria durante el paseo.
+3. Funciona offline y guarda datos localmente primero.
+4. Los datos se pueden revisar y corregir después.
+5. No depender de APIs privadas de portales inmobiliarios.
+6. Exportación sencilla a HTML, CSV y JSON.
+7. Interface accesible con botón grande y mensajes claros.
+8. Reporte legible y accionable.
+
+## 7. Requisitos funcionales
+
+### 7.1 Captura rápida de ubicación
+
+Pantalla principal con un botón prominente: **“Guardar punto actual”**.
+
+Al pulsar:
+
+- Capturar latitud y longitud.
+- Capturar precisión GPS en metros.
+- Capturar fecha y hora local.
+- Asociar punto al paseo del día actual.
+- Asignar número secuencial dentro del paseo.
+- Calcular estado de precisión:
+  - Excelente: <= 20 m.
+  - Buena: <= 50 m.
+  - Regular: <= 100 m.
+  - Mala: > 100 m.
+
+Mostrar confirmación inmediata con:
+
+- “Punto X guardado”
+- Precisión “±YY m”
+- Hora del registro
+
+### 7.2 Paseo diario automático
+
+Crear automáticamente un paseo para cada fecha local.
+
+Campos del paseo:
+
+- id
+- date
+- title
+- createdAt
+- updatedAt
+- points[]
+
+Título sugerido: `Paseo YYYY-MM-DD`.
+
+### 7.3 Listado y gestión de puntos
+
+Mostrar por punto:
+
+- Número secuencial.
+- Coordenadas.
+- Hora.
+- Precisión.
+- Nota.
+
+Acciones por punto:
+
+- Ver en Google Maps.
+- Editar nota.
+- Eliminar punto.
+- Copiar coordenadas.
+
+### 7.4 Nota opcional
+
+Permitir una nota libre por punto sin exigirla.
+
+### 7.5 Radio de búsqueda configurable
+
+Configuración inicial por defecto: 10 km.
+
+Opciones: 2 km, 5 km, 10 km, 15 km, 20 km.
+
+El radio se usará para generar enlaces y polígonos de búsqueda en los reportes.
+
+### 7.6 Generación de reporte diario
+
+Generar un archivo HTML local con:
+
+- Fecha del paseo.
+- Resumen de puntos.
+- Tabla de coordenadas.
+- Enlaces a Google Maps.
+- Enlaces para Idealista alquiler y venta.
+- Enlace para portal adicional.
+- Enlaces de búsqueda para inmobiliarias cercanas.
+- Exportación CSV y JSON.
+
+Nombre de archivo recomendado:
+
+`BusquedaYYYYMMDD.html`
+
+### 7.7 Enlaces a portales inmobiliarios
+
+No se debe depender de scraping ni asumir estabilidad de parámetros internos.
+
+#### Idealista
+
+Implementar la generación de enlaces en un módulo desacoplado.
+
+- `src/services/idealistaUrlBuilder.ts`
+- `src/services/portalProviders/idealistaProvider.ts`
+
+Soportar dos modos:
+
+1. Enlace directo con geometría (polígono/círculo) si el portal lo permite.
+2. Fallback con búsqueda web si no es posible.
+
+Fallback de Idealista:
+
+- Búsqueda Google: `site:idealista.com alquiler vivienda cerca de <lat>,<lon>`
+- Búsqueda Google Maps.
+
+#### Portal adicional
+
+Soportar al menos un portal extra intercambiable: Fotocasa o Habitaclia.
+
+Estructura de proveedores:
+
+- `idealistaProvider`
+- `fotocasaProvider`
+- `habitacliaProvider`
+- `googleFallbackProvider`
+
+En el MVP, el segundo portal puede implementarse como URL de búsqueda fallback si no hay enlace directo fiable.
+
+### 7.8 Búsqueda de inmobiliarias locales
+
+Por cada punto, generar enlaces para buscar inmobiliarias cercanas:
+
+- Google Maps: `inmobiliarias cerca de <lat>,<lon>`
+- Google Search: `inmobiliaria alquiler vivienda cerca de <lat> <lon>`
+- Google Search site:.es
+
+### 7.9 Reverse geocoding opcional
+
+Para MVP, el proyecto debe funcionar sin reverse geocoding.
+
+Opcionalmente se puede enriquecer con:
+
+- Nominatim / OpenStreetMap.
+- Google Geocoding API con clave.
+
+Campos opcionales:
+
+- locality
+- municipality
+- province
+- formattedAddress
+
+### 7.10 Guardado local
+
+Almacenar los datos localmente, preferiblemente en IndexedDB.
+
+Estructura mínima de un punto:
+
+```json
+{
+  "id": "uuid",
+  "walkId": "2026-06-20",
+  "sequence": 1,
+  "lat": 41.2266371,
+  "lng": 1.5286051,
+  "accuracyMeters": 18,
+  "capturedAt": "2026-06-20T15:42:10.000Z",
+  "capturedAtLocal": "2026-06-20 17:42:10",
+  "radiusKm": 10,
+  "note": "",
+  "source": "manual_button",
+  "locality": null,
+  "municipality": null,
+  "province": null
+}
+```
+
+### 7.11 Exportación y compartición
+
+Botones y acciones:
+
+- “Generar HTML del día”
+- “Descargar CSV”
+- “Descargar JSON”
+- “Compartir archivo” (Web Share API si está disponible)
+- “Copiar resumen al portapapeles”
+
+### 7.12 Email y exportación simple
+
+Ofrecer al menos una opción de compartir con `mailto:`.
+
+Asunto recomendado:
+
+`Reporte inmobiliario YYYY-MM-DD`
+
+Cuerpo:
+
+- Resumen del paseo.
+- Número de puntos.
+- Coordenadas principales.
+- Enlaces principales.
+
+## 8. Requisitos no funcionales
+
+- La app debe funcionar offline y recuperar datos tras cierre/recarga.
+- La interfaz debe ser responsive y optimizada para móvil.
+- El botón principal debe ser accesible y grande.
+- El reporte HTML debe ser legible en escritorio y móvil.
+- No debe usar APIs privadas de portales inmobiliarios.
+- Debe respetar límites de geocoding si se usa.
+
+## 9. Métricas de éxito
+
+- Tiempo medio para capturar un punto: < 5 segundos.
+- Porcentaje de paseos completados sin datos perdidos: 100%.
+- Reporte generado correctamente en el 100% de los paseos.
+- Usuario puede exportar HTML, CSV y JSON sin error.
+
+## 10. Riesgos y consideraciones
+
+- Los parámetros URL de Idealista pueden cambiar sin aviso.
+- La app no debe intentar scrapear ni depender de elementos internos del portal.
+- La geolocalización del navegador puede fallar en zonas con poca señal.
+- El uso de `mailto:` no garantiza adjuntos automáticos.
+
+## 11. Notas de implementación
+
+- Priorizar PWA para lanzar rápido.
+- Desacoplar la lógica de generación de enlaces en servicios específicos.
+- Mantener el modelo de datos simple y exportable.
+- Validar que el usuario siempre pueda ver y borrar puntos capturados.
+
+---
+
+Este documento resume el PRD limpio, listo para usar como referencia de producto y base para una implementación inicial.

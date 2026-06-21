@@ -1,0 +1,975 @@
+Sí, te explicas. El flujo actual es frágil y manual: WhatsApp como bloc de notas geográfico es una mala herramienta para esto. La app debería capturar puntos con **un solo toque**, agruparlos por “paseo del día”, y generar automáticamente un HTML con enlaces de búsqueda.
+
+También corregiría una premisa: **no conviene que la app intente scrapear Idealista directamente**. Idealista no ofrece un API público estable para este caso y sus URLs de zonas dibujadas pueden cambiar. Lo robusto es guardar las coordenadas en formato propio y generar enlaces/polígonos reproducibles para Idealista, Fotocasa/Habitaclia u otro portal cuando sea posible. Codex puede construir esto bien si le das un PRD claro. Codex es el agente de OpenAI para leer, editar y generar código en un proyecto, y puede trabajar sobre un repo local o cloud según el flujo elegido. ([OpenAI Developers][1])
+
+Te dejo un PRD listo para pegar en Codex.
+
+# PRD — App móvil para capturar zonas inmobiliarias durante paseos y generar reporte HTML diario
+
+## 1. Nombre provisional
+
+**GeoProperty Scout**
+
+## 2. Objetivo del producto
+
+Crear una aplicación móvil sencilla para registrar puntos geográficos en tiempo real mientras el usuario recorre una zona en coche o caminando. La app debe permitir capturar la ubicación actual con un solo botón, guardar los puntos en un “paseo del día”, y generar automáticamente un reporte HTML con enlaces útiles para buscar propiedades disponibles alrededor de cada punto en Idealista y otro portal inmobiliario popular en España.
+
+El producto debe sustituir el flujo manual actual:
+
+1. Frenar el coche.
+2. Abrir WhatsApp.
+3. Compartir ubicación a otro número.
+4. Copiar coordenadas manualmente.
+5. Pegarlas en un TXT.
+6. Generar una web manualmente.
+
+El nuevo flujo debe ser:
+
+1. Abrir la app.
+2. Pulsar un botón grande.
+3. La app guarda la coordenada actual.
+4. Al final del paseo, la app genera automáticamente un HTML diario con enlaces de búsqueda y datos exportables.
+
+## 3. Plataformas objetivo
+
+### MVP recomendado
+
+**Aplicación web móvil PWA** compatible con:
+
+* iPhone Safari.
+* Android Chrome.
+* Uso desde navegador móvil.
+* Instalación como icono en pantalla de inicio.
+* Almacenamiento local offline.
+
+Motivo: es más rápida de desarrollar, no requiere App Store ni Play Store, y permite usar la API de geolocalización del navegador.
+
+### Fase posterior
+
+App nativa o híbrida con:
+
+* React Native / Expo.
+* Flutter.
+* Capacidades de background location, si hiciera falta.
+
+Para el MVP no es necesario capturar ubicación en segundo plano. El usuario pulsará un botón cuando quiera registrar un punto.
+
+## 4. Usuario principal
+
+Persona que recorre zonas de interés inmobiliario y quiere guardar puntos geográficos para buscar después:
+
+* Propiedades en alquiler.
+* Propiedades en venta.
+* Webs de inmobiliarias locales.
+* Portales inmobiliarios alternativos.
+* Anuncios alrededor de cada zona.
+
+El usuario puede usar uno o dos móviles durante el paseo, pero el caso principal debe funcionar con un único móvil.
+
+## 5. Problema a resolver
+
+El usuario identifica zonas físicamente interesantes durante un paseo, pero necesita una forma rápida, segura y estructurada de convertir cada ubicación en búsquedas inmobiliarias accionables.
+
+El sistema debe reducir al mínimo la interacción en ruta. El usuario no debe escribir, copiar coordenadas, abrir WhatsApp ni manipular varias apps.
+
+## 6. Principios de diseño
+
+1. **Un solo botón para capturar.**
+2. **Cero escritura obligatoria durante el paseo.**
+3. **Funciona aunque no haya buena cobertura.**
+4. **Datos guardados localmente primero.**
+5. **Exportación simple: HTML, CSV y JSON.**
+6. **Sin dependencia crítica de APIs privadas de portales.**
+7. **El reporte debe abrirse directamente en navegador.**
+8. **Debe permitir revisar, renombrar o borrar puntos después.**
+9. **Debe generar un paseo por día automáticamente.**
+10. **Debe priorizar seguridad: botones grandes, mínima distracción.**
+
+## 7. Funcionalidades MVP
+
+### 7.1 Captura rápida de ubicación
+
+La pantalla principal debe tener un botón grande:
+
+**“Guardar punto actual”**
+
+Al pulsarlo:
+
+* Obtener latitud.
+* Obtener longitud.
+* Obtener precisión GPS en metros.
+* Guardar fecha y hora local.
+* Guardar identificador del paseo del día.
+* Guardar número secuencial del punto.
+* Guardar estado de precisión:
+
+  * Excelente: <= 20 m.
+  * Buena: <= 50 m.
+  * Regular: <= 100 m.
+  * Mala: > 100 m.
+
+Después de guardar, mostrar confirmación visual y sonora/vibración si el dispositivo lo permite:
+
+* “Punto 5 guardado”
+* Precisión: “±18 m”
+* Hora: “17:42”
+
+### 7.2 Paseo diario automático
+
+La app debe crear automáticamente un “paseo” por fecha local.
+
+Ejemplo:
+
+* `Paseo 2026-06-20`
+* `Paseo 2026-06-21`
+
+Cada punto capturado ese día se guarda dentro de ese paseo.
+
+Campos del paseo:
+
+* `id`
+* `date`
+* `title`
+* `createdAt`
+* `updatedAt`
+* `points[]`
+
+### 7.3 Listado de puntos capturados
+
+La app debe mostrar una lista simple:
+
+* Punto 1 — 41.2266371, 1.5286051 — 17:31 — precisión ±12 m
+* Punto 2 — 41.2712910, 1.5031127 — 17:48 — precisión ±20 m
+
+Cada punto debe tener acciones:
+
+* Ver en Google Maps.
+* Editar nota opcional.
+* Eliminar punto.
+* Copiar coordenadas.
+
+### 7.4 Nota opcional por punto
+
+Después de capturar, el usuario puede añadir una nota, pero no debe ser obligatorio.
+
+Ejemplos:
+
+* “Urbanización tranquila”
+* “Vi cartel de alquiler”
+* “Cerca de colegio”
+* “Zona con chalets”
+* “Preguntar inmobiliaria local”
+
+La nota debe poder añadirse después del paseo.
+
+### 7.5 Radio configurable
+
+El usuario debe poder configurar el radio de búsqueda por defecto.
+
+Valor inicial:
+
+* **10 km**
+
+Opciones:
+
+* 2 km
+* 5 km
+* 10 km
+* 15 km
+* 20 km
+
+El radio se usa para generar enlaces y polígonos de búsqueda.
+
+### 7.6 Generación de reporte HTML diario
+
+La app debe generar un archivo HTML local con:
+
+* Fecha del paseo.
+* Resumen de puntos.
+* Tabla de coordenadas.
+* Enlaces a Google Maps.
+* Enlaces a Idealista alquiler.
+* Enlaces a Idealista venta.
+* Enlaces a otro portal popular en España.
+* Enlaces de búsqueda web para inmobiliarias locales alrededor de cada punto.
+* Exportación JSON embebida o descargable.
+* Exportación CSV descargable.
+
+Nombre del archivo:
+
+`BusquedaYYYYMMDD.html`
+
+Ejemplo:
+
+`Busqueda20260620.html`
+
+### 7.7 Idealista: generación de enlaces
+
+La app debe soportar generación de enlaces Idealista mediante dos estrategias.
+
+#### Estrategia A — Enlace base con mapa y zona dibujada
+
+Generar una geometría aproximada de círculo alrededor del punto mediante polígono.
+
+Entrada:
+
+* Latitud.
+* Longitud.
+* Radio en km.
+* Número de vértices: 32 por defecto.
+
+Salida:
+
+* URL de Idealista para alquiler.
+* URL de Idealista para venta.
+
+El sistema debe encapsular esta lógica en un módulo separado:
+
+`src/services/idealistaUrlBuilder.ts`
+
+Debe ser fácil reemplazar el formato si Idealista cambia sus parámetros.
+
+#### Estrategia B — Fallback
+
+Si el formato de `shape` no funciona, generar enlaces alternativos:
+
+* Búsqueda de Google:
+
+  * `site:idealista.com alquiler vivienda cerca de <lat>,<lon>`
+  * `site:idealista.com venta vivienda cerca de <lat>,<lon>`
+* Google Maps:
+
+  * búsqueda de Idealista cerca de la coordenada.
+
+El HTML debe mostrar claramente si un enlace es directo o fallback.
+
+### 7.8 Segundo portal popular en España
+
+El MVP debe incluir al menos un portal adicional.
+
+Portal recomendado:
+
+**Fotocasa** o **Habitaclia**.
+
+La app debe implementar el segundo portal como proveedor intercambiable:
+
+`src/services/portalProviders/`
+
+Estructura:
+
+* `idealistaProvider`
+* `fotocasaProvider`
+* `habitacliaProvider`
+* `googleFallbackProvider`
+
+Dado que los portales pueden no aceptar coordenadas/radio mediante URL pública estable, se permiten estos niveles:
+
+1. URL directa con mapa si el portal la soporta.
+2. URL de búsqueda por municipio cercano si se implementa geocodificación.
+3. URL fallback usando Google:
+
+   * `site:fotocasa.es alquiler vivienda <zona>`
+   * `site:habitaclia.com alquiler vivienda <zona>`
+   * `site:fotocasa.es alquiler vivienda cerca de <lat>,<lon>`
+
+Para el MVP, implementar Fotocasa como fallback web si no hay URL directa fiable.
+
+### 7.9 Búsqueda de inmobiliarias locales
+
+Por cada punto, el reporte debe generar enlaces para buscar inmobiliarias cercanas.
+
+Enlaces mínimos:
+
+* Google Maps:
+
+  * `inmobiliarias cerca de <lat>,<lon>`
+* Google Search:
+
+  * `inmobiliaria alquiler vivienda cerca de <lat>,<lon>`
+  * `site:.es inmobiliaria alquiler <lat> <lon>`
+* Búsqueda por zona si hay reverse geocoding disponible.
+
+El HTML debe agrupar los enlaces por punto.
+
+### 7.10 Reverse geocoding opcional
+
+La app puede obtener municipio o zona aproximada desde coordenadas.
+
+Para MVP, usar una de estas opciones:
+
+* Sin API externa: guardar solo coordenadas.
+* Con API opcional: Nominatim / OpenStreetMap, respetando límites de uso.
+* Con Google Geocoding API, si el usuario configura API key.
+
+El sistema debe funcionar aunque no haya reverse geocoding.
+
+Campos opcionales:
+
+* `locality`
+* `municipality`
+* `province`
+* `formattedAddress`
+
+### 7.11 Guardado local
+
+La app debe guardar datos en el móvil usando:
+
+* IndexedDB preferentemente.
+* LocalStorage solo como alternativa simple.
+
+No debe perder datos al cerrar el navegador.
+
+Estructura mínima del punto:
+
+```json
+{
+  "id": "uuid",
+  "walkId": "2026-06-20",
+  "sequence": 1,
+  "lat": 41.2266371,
+  "lng": 1.5286051,
+  "accuracyMeters": 18,
+  "capturedAt": "2026-06-20T15:42:10.000Z",
+  "capturedAtLocal": "2026-06-20 17:42:10",
+  "radiusKm": 10,
+  "note": "",
+  "source": "manual_button",
+  "locality": null,
+  "municipality": null,
+  "province": null
+}
+```
+
+### 7.12 Exportación
+
+La app debe permitir exportar:
+
+1. HTML diario.
+2. CSV.
+3. JSON.
+
+Botones:
+
+* “Generar HTML del día”
+* “Descargar CSV”
+* “Descargar JSON”
+* “Compartir por email”
+
+### 7.13 Envío por email
+
+El MVP debe ofrecer una forma simple:
+
+* Abrir cliente de email con `mailto:`.
+* Asunto:
+
+  * `Reporte inmobiliario 2026-06-20`
+* Cuerpo:
+
+  * Resumen.
+  * Coordenadas.
+  * Enlaces principales.
+
+Limitación: `mailto:` no adjunta archivos automáticamente de forma fiable en todos los móviles.
+
+Alternativas recomendadas:
+
+* Botón “Compartir archivo” usando Web Share API si está disponible.
+* Botón “Copiar resumen al portapapeles”.
+* Botón “Descargar HTML” y luego compartir manualmente.
+
+### 7.14 PWA offline
+
+La app debe ser instalable como PWA.
+
+Debe incluir:
+
+* `manifest.json`
+* Service worker.
+* Iconos.
+* Cache de assets.
+* Funcionamiento offline para capturar puntos.
+
+Si no hay conexión:
+
+* Se guarda el punto.
+* Se marca como `pending_enrichment`.
+* El reporte se puede generar igualmente.
+* La geocodificación se puede hacer después.
+
+## 8. Funcionalidades recomendadas para fase 2
+
+### 8.1 Modo copiloto
+
+Pensado para usar dos móviles o un copiloto.
+
+Funciones:
+
+* Móvil A captura puntos.
+* Móvil B visualiza listado o reporte.
+* Sincronización mediante cuenta, email o enlace compartido.
+
+Para MVP no implementar sincronización en tiempo real.
+
+### 8.2 Captura por botón externo
+
+Soporte para:
+
+* Botón Bluetooth.
+* Acceso rápido desde pantalla de inicio.
+* Widget móvil.
+* Shortcut de iOS.
+* Quick Settings Tile de Android.
+
+Esto reduce distracción al conducir.
+
+### 8.3 Modo voz
+
+Permitir:
+
+* “Guardar punto”
+* “Guardar punto con nota: zona tranquila”
+* “Generar reporte”
+
+No implementar en MVP.
+
+### 8.4 Agrupación inteligente de puntos
+
+Si dos puntos están muy cerca, sugerir fusionarlos.
+
+Regla inicial:
+
+* Si dos puntos están a menos de 500 m, mostrar advertencia:
+
+  * “Este punto está cerca del Punto 3. ¿Quieres fusionarlo?”
+
+No bloquear captura.
+
+### 8.5 Mapa interno
+
+Añadir mapa dentro de la app con:
+
+* Puntos capturados.
+* Radio de búsqueda.
+* Ruta del paseo si se decide capturar tracking.
+* Colores por precisión GPS.
+
+Usar Leaflet + OpenStreetMap.
+
+### 8.6 Generación automática de zonas combinadas
+
+Si varios puntos están cerca, generar:
+
+* Un reporte por punto.
+* Una búsqueda agregada por cluster.
+* Un polígono envolvente de toda la zona recorrida.
+
+Esto evitaría duplicar búsquedas en Idealista.
+
+### 8.7 Integración con almacenamiento cloud
+
+Opciones:
+
+* Google Drive.
+* Dropbox.
+* iCloud Drive.
+* Envío a email propio.
+* Backend propio simple.
+
+Para MVP, evitar backend salvo que sea estrictamente necesario.
+
+## 9. Requisitos no funcionales
+
+### 9.1 Rendimiento
+
+* Captura de punto en menos de 2 segundos después de pulsar.
+* Interfaz usable en móvil de gama media.
+* Generación HTML con hasta 200 puntos sin bloquear la UI.
+
+### 9.2 Fiabilidad
+
+* Si falla la geolocalización, mostrar error claro.
+* Si la precisión es mala, permitir guardar igualmente pero marcarlo.
+* No perder puntos ya guardados.
+* No depender de conexión para guardar.
+
+### 9.3 Privacidad
+
+* Las coordenadas se guardan localmente por defecto.
+* No enviar datos a servidores externos salvo acción explícita del usuario.
+* Informar cuando se use reverse geocoding externo.
+* Permitir borrar todos los datos.
+
+### 9.4 Seguridad en conducción
+
+La app no debe fomentar manipulación compleja mientras se conduce.
+
+Diseño:
+
+* Botón grande.
+* Sin formularios durante captura.
+* Confirmación breve.
+* Nada de escribir mientras se circula.
+
+Texto de advertencia en la app:
+
+“Usa la app solo cuando sea seguro. Si conduces, delega la captura en un acompañante o usa un botón externo.”
+
+## 10. Pantallas
+
+### 10.1 Home / Captura
+
+Elementos:
+
+* Título del paseo actual.
+* Botón grande: “Guardar punto actual”.
+* Último punto guardado.
+* Precisión actual si está disponible.
+* Número de puntos del día.
+* Botón: “Ver puntos”.
+* Botón: “Generar reporte”.
+
+### 10.2 Lista de puntos
+
+Elementos:
+
+* Lista ordenada por secuencia.
+* Coordenadas.
+* Hora.
+* Precisión.
+* Nota.
+* Acciones:
+
+  * Ver mapa.
+  * Editar nota.
+  * Eliminar.
+
+### 10.3 Configuración
+
+Elementos:
+
+* Radio por defecto.
+* Portal secundario:
+
+  * Fotocasa.
+  * Habitaclia.
+  * Google fallback.
+* Email propio para compartir.
+* Número de vértices del polígono.
+* Activar/desactivar reverse geocoding.
+* Borrar datos.
+
+### 10.4 Reporte
+
+Elementos:
+
+* Vista previa HTML.
+* Descargar HTML.
+* Descargar CSV.
+* Descargar JSON.
+* Compartir.
+
+## 11. Estructura del reporte HTML
+
+El archivo HTML debe contener:
+
+1. Encabezado:
+
+   * “Reporte inmobiliario — 2026-06-20”
+   * Número de puntos.
+   * Radio usado.
+
+2. Resumen:
+
+   * Tabla compacta de puntos.
+   * Coordenadas.
+   * Hora.
+   * Precisión.
+   * Nota.
+
+3. Por cada punto:
+
+   * Nombre: “Punto 1”
+   * Coordenadas.
+   * Enlace Google Maps.
+   * Enlace Idealista alquiler.
+   * Enlace Idealista venta.
+   * Enlace Fotocasa/Habitaclia o fallback.
+   * Enlace búsqueda inmobiliarias en Google Maps.
+   * Enlace búsqueda inmobiliarias en Google Search.
+
+4. Export embebido:
+
+   * JSON en un bloque `<script type="application/json" id="geo-points-data">`.
+
+5. Estilos:
+
+   * HTML autónomo.
+   * CSS embebido.
+   * Sin dependencias externas.
+
+## 12. Generación de círculos y polígonos
+
+Implementar función:
+
+```ts
+function generateCirclePolygon(
+  centerLat: number,
+  centerLng: number,
+  radiusKm: number,
+  vertices: number = 32
+): Array<{ lat: number; lng: number }>
+```
+
+Debe calcular puntos geográficos alrededor del centro usando fórmula geodésica básica.
+
+Implementar encoder compatible con polyline de Google si se usa `shape` estilo Idealista:
+
+```ts
+function encodePolyline(points: Array<{ lat: number; lng: number }>): string
+```
+
+Implementar builder:
+
+```ts
+function buildIdealistaUrl(options: {
+  operation: "alquiler" | "venta";
+  lat: number;
+  lng: number;
+  radiusKm: number;
+  vertices?: number;
+}): string
+```
+
+Rutas esperadas:
+
+* Alquiler:
+
+  * `https://www.idealista.com/areas/alquiler-viviendas/mapa-google?shape=...`
+* Venta:
+
+  * `https://www.idealista.com/areas/venta-viviendas/mapa-google?shape=...`
+
+Importante: encapsular este formato porque puede cambiar.
+
+## 13. Stack técnico recomendado
+
+### MVP PWA
+
+* Vite.
+* React.
+* TypeScript.
+* IndexedDB con Dexie.
+* Leaflet opcional para mapa.
+* date-fns para fechas.
+* UUID para IDs.
+* FileSaver o Blob nativo para descargas.
+* Web Geolocation API.
+* Web Share API, si está disponible.
+
+### Estructura de carpetas
+
+```txt
+src/
+  app/
+  components/
+    CaptureButton.tsx
+    PointList.tsx
+    ReportPreview.tsx
+    SettingsPanel.tsx
+  services/
+    geo/
+      getCurrentPosition.ts
+      generateCirclePolygon.ts
+      encodePolyline.ts
+    portals/
+      idealistaUrlBuilder.ts
+      fotocasaUrlBuilder.ts
+      habitacliaUrlBuilder.ts
+      googleFallbackBuilder.ts
+    report/
+      buildHtmlReport.ts
+      buildCsv.ts
+      buildJson.ts
+    storage/
+      db.ts
+      walksRepository.ts
+      pointsRepository.ts
+  types/
+    Walk.ts
+    GeoPoint.ts
+  utils/
+```
+
+## 14. Modelo de datos
+
+### Walk
+
+```ts
+export type Walk = {
+  id: string;
+  date: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  defaultRadiusKm: number;
+};
+```
+
+### GeoPoint
+
+```ts
+export type GeoPoint = {
+  id: string;
+  walkId: string;
+  sequence: number;
+  lat: number;
+  lng: number;
+  accuracyMeters: number | null;
+  capturedAt: string;
+  capturedAtLocal: string;
+  radiusKm: number;
+  note?: string;
+  locality?: string | null;
+  municipality?: string | null;
+  province?: string | null;
+  source: "manual_button";
+};
+```
+
+### Settings
+
+```ts
+export type Settings = {
+  defaultRadiusKm: number;
+  secondaryPortal: "fotocasa" | "habitaclia" | "google";
+  emailTo?: string;
+  polygonVertices: number;
+  enableReverseGeocoding: boolean;
+};
+```
+
+## 15. Criterios de aceptación
+
+### Captura
+
+* Dado que el usuario abre la app y acepta permisos de ubicación, cuando pulsa “Guardar punto actual”, entonces se guarda un punto con latitud, longitud, hora y precisión.
+* Dado que el usuario no tiene conexión, cuando pulsa “Guardar punto actual”, entonces el punto se guarda localmente.
+* Dado que la precisión GPS es mayor de 100 m, cuando se guarda el punto, entonces aparece marcado como precisión mala.
+
+### Paseos
+
+* Dado un nuevo día, cuando el usuario abre la app, entonces se crea o selecciona automáticamente el paseo de esa fecha.
+* Dado un paseo existente, cuando se guardan nuevos puntos el mismo día, entonces se añaden al mismo paseo.
+
+### Reporte
+
+* Dado un paseo con puntos, cuando el usuario pulsa “Generar HTML”, entonces se descarga un archivo `BusquedaYYYYMMDD.html`.
+* El HTML debe abrirse sin conexión.
+* El HTML debe contener enlaces a Google Maps, Idealista alquiler, Idealista venta y portal secundario/fallback.
+* El HTML debe contener enlaces para buscar inmobiliarias locales.
+* El HTML debe incluir las coordenadas originales.
+
+### Exportación
+
+* Dado un paseo con puntos, cuando el usuario pulsa “Descargar CSV”, entonces se genera un CSV válido.
+* Dado un paseo con puntos, cuando el usuario pulsa “Descargar JSON”, entonces se genera un JSON válido.
+
+### Privacidad
+
+* Ningún dato debe enviarse a servidores externos sin acción explícita.
+* El usuario debe poder borrar todos los datos locales.
+
+## 16. Fuera de alcance para MVP
+
+No implementar en la primera versión:
+
+* Scraping automático de Idealista.
+* Login en Idealista.
+* Extracción automática de anuncios.
+* Backend multiusuario.
+* App nativa en App Store / Play Store.
+* Tracking continuo de ruta.
+* Sincronización entre dos móviles.
+* Machine learning para valorar zonas.
+* Envío automático real de emails con adjuntos desde servidor.
+
+## 17. Propuesta de roadmap
+
+### Fase 1 — MVP local
+
+* PWA.
+* Captura por botón.
+* Guardado local.
+* Lista de puntos.
+* Reporte HTML.
+* Export CSV/JSON.
+* Enlaces Idealista/Fotocasa/Habitaclia fallback.
+* Búsquedas de inmobiliarias locales.
+
+### Fase 2 — Mejoras de campo
+
+* Mapa interno.
+* Clustering de puntos cercanos.
+* Reverse geocoding.
+* Notas rápidas.
+* Botón Bluetooth.
+* Web Share API.
+
+### Fase 3 — Automatización avanzada
+
+* Sincronización cloud.
+* Envío automático por email.
+* Backend propio.
+* Panel histórico de paseos.
+* Comparativa entre días.
+* Consolidación de zonas.
+* Alertas de propiedades nuevas.
+
+## 18. Decisiones técnicas importantes
+
+1. No depender de WhatsApp.
+2. No depender de scraping de portales.
+3. Guardar coordenadas propias como fuente de verdad.
+4. Generar enlaces y HTML como productos derivados.
+5. Mantener builders de portales desacoplados.
+6. Permitir que el formato de Idealista sea reemplazable.
+7. Priorizar PWA para velocidad de desarrollo.
+8. Diseñar para uso con mínima interacción durante el paseo.
+
+## 19. Instrucciones específicas para Codex
+
+Construir el MVP como una PWA React + TypeScript usando Vite.
+
+Implementar primero:
+
+1. Inicialización del proyecto.
+2. Modelo de datos.
+3. IndexedDB con Dexie.
+4. Pantalla de captura.
+5. Permiso y lectura de geolocalización.
+6. Guardado de punto.
+7. Lista de puntos del día.
+8. Generador HTML.
+9. Generador CSV.
+10. Generador JSON.
+11. Builders de enlaces:
+
+    * Google Maps.
+    * Idealista alquiler.
+    * Idealista venta.
+    * Fotocasa fallback.
+    * Habitaclia fallback.
+    * Google búsqueda inmobiliarias.
+12. Configuración básica.
+13. Manifest PWA.
+14. Service worker.
+15. Tests unitarios para:
+
+    * generación de polígonos.
+    * encoding de polyline.
+    * construcción de URLs.
+    * generación de HTML.
+    * serialización CSV/JSON.
+
+No implementar scraping ni automatización contra portales inmobiliarios.
+
+## 20. Ejemplo de salida HTML esperada
+
+El reporte generado debe parecerse a:
+
+```html
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Reporte inmobiliario — 2026-06-20</title>
+</head>
+<body>
+  <h1>Reporte inmobiliario — 2026-06-20</h1>
+  <p>Radio de búsqueda: 10 km</p>
+  <p>Puntos guardados: 7</p>
+
+  <section>
+    <h2>Punto 1</h2>
+    <p>Coordenadas: 41.2266371, 1.5286051</p>
+    <ul>
+      <li><a href="...">Ver en Google Maps</a></li>
+      <li><a href="...">Idealista alquiler 10 km</a></li>
+      <li><a href="...">Idealista venta 10 km</a></li>
+      <li><a href="...">Fotocasa / fallback</a></li>
+      <li><a href="...">Inmobiliarias cerca en Google Maps</a></li>
+    </ul>
+  </section>
+</body>
+</html>
+```
+
+## 21. Riesgos conocidos
+
+### Riesgo 1: Idealista cambia el formato de URL
+
+Mitigación:
+
+* Encapsular builder.
+* Mantener fallback por búsqueda Google.
+* Guardar coordenadas originales.
+
+### Riesgo 2: Geolocalización imprecisa
+
+Mitigación:
+
+* Guardar accuracy.
+* Mostrar advertencia.
+* Permitir recapturar.
+* Permitir borrar puntos malos.
+
+### Riesgo 3: Sin conexión móvil
+
+Mitigación:
+
+* PWA offline.
+* IndexedDB.
+* Reporte generable sin APIs externas.
+
+### Riesgo 4: Uso durante conducción
+
+Mitigación:
+
+* Botón grande.
+* Sin escritura.
+* Confirmación rápida.
+* Recomendar uso por copiloto o botón externo.
+
+### Riesgo 5: Email con adjuntos no fiable desde navegador
+
+Mitigación:
+
+* Descargar HTML.
+* Web Share API.
+* Copiar resumen.
+* Fase posterior con backend de email si hace falta.
+
+## 22. Métrica de éxito
+
+La app será exitosa si permite completar un paseo inmobiliario diario con este flujo:
+
+1. Capturar 5–30 puntos en ruta.
+2. No usar WhatsApp.
+3. No copiar coordenadas manualmente.
+4. Generar un HTML al final del día.
+5. Abrir el HTML y navegar directamente a búsquedas inmobiliarias por punto.
+6. Conservar CSV/JSON para reutilización futura.
+
+## Mejora que yo haría desde el inicio
+
+Haría **PWA primero**, no app nativa. Para tu caso es suficiente y mucho más rápido. Después, si realmente necesitas botón Bluetooth, widget o integración más profunda con iOS/Android, se migra a React Native/Expo.
+
+La segunda mejora importante: además de guardar puntos individuales, añadiría una función de **“fusionar zonas cercanas”**. Si en un paseo marcas 5 puntos dentro de la misma área, no tiene sentido generar 10 enlaces de Idealista casi iguales. El reporte debería mostrar:
+
+* búsquedas por punto;
+* búsquedas por zona agrupada;
+* puntos descartables por duplicidad.
+
+Y una advertencia práctica: no diseñaría esto para que el conductor lo manipule. El botón único reduce fricción, pero no elimina el riesgo. Lo razonable es usarlo con copiloto, parado, o con un botón físico externo en una fase posterior.
+
+[1]: https://developers.openai.com/codex?utm_source=chatgpt.com "Codex | OpenAI Developers"
