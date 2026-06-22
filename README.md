@@ -24,6 +24,10 @@ Aplicación PWA para capturar puntos geográficos en paseos inmobiliarios y gene
 - Node.js 18+
 - npm 10+
 
+## Producción
+
+- [Guía de producción mínima](docs/PRODUCCION_MINIMA.md)
+
 ## Objetivo
 
 Crear un MVP de PWA que capture ubicaciones con un solo toque, guarde paseos por día, permita notas opcionales y genere reportes HTML, CSV y JSON.
