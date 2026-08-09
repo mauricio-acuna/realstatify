@@ -14,7 +14,7 @@ Motivos:
 - No requiere backend, base de datos externa ni variables de entorno al inicio.
 - Cloudflare Pages integra GitHub, SSL, previews y dominio propio con poca configuracion.
 - El service worker actual registra `/sw.js` y cachea rutas raiz como `/`, `/index.html`, `/manifest.json`, `/icon.svg`. Esto funciona mejor si el sitio vive en la raiz de un dominio o subdominio, por ejemplo `https://realstatify.pages.dev` o `https://realstatify.tudominio.com`.
-- GitHub Pages tambien sirve, pero si se publica como `https://mauricio-acuna.github.io/realstatify/`, hay que ajustar rutas base y service worker para subcarpeta.
+- GitHub Pages tambien sirve, pero si se publica como `https://mauricio-acuna-labs.github.io/realstatify/`, hay que ajustar rutas base y service worker para subcarpeta.
 
 ## Produccion minima aceptada
 
@@ -47,7 +47,7 @@ Requisitos:
 Clonar:
 
 ```powershell
-git clone https://github.com/mauricio-acuna/realstatify.git
+git clone https://github.com/mauricio-acuna-labs/realstatify.git
 cd realstatify
 ```
 
@@ -231,7 +231,7 @@ Usar solo si se quiere mantener todo dentro de GitHub.
 
 Advertencia:
 
-- Si se publica como `https://mauricio-acuna.github.io/realstatify/`, Vite necesita `base: '/realstatify/'`.
+- Si se publica como `https://mauricio-acuna-labs.github.io/realstatify/`, Vite necesita `base: '/realstatify/'`.
 - El service worker actual usa rutas absolutas (`/sw.js`, `/manifest.json`), por lo que tambien conviene ajustarlo para subcarpeta o usar un dominio propio en GitHub Pages.
 
 ### GitHub Pages con dominio propio
